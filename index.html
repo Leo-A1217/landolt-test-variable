@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+
+<!-- PWA -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<!-- viewport -->
+<meta
+  name="viewport"
+  content="width=device-width,
+           height=device-height,
+           initial-scale=1.0,
+           maximum-scale=1.0,
+           user-scalable=no,
+           viewport-fit=cover">
+
+<title>Landolt Ring Adjustable Size</title>
+
+<style>
+
+html, body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: white;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  image-rendering: pixelated;
+}
+
+.center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  font-family: sans-serif;
+}
+
+button {
+  font-size: 24px;
+  padding: 12px 24px;
+}
+
+.sizeControl {
+  margin-top: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+
+.arrowButton {
+
+  width: 70px;
+  height: 70px;
+
+  font-size: 40px;
+
+  border: none;
+
+  border-radius: 12px;
+
+  background: #eeeeee;
+
+  touch-action: manipulation;
+}
+
+.sizeText {
+
+  font-size: 32px;
+
+  min-width: 180px;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- START画面 -->
+<div id="startScreen" class="center">
+
+  <button id="startButton">
+    START
+  </button>
+
+  <!-- サイズ変更 -->
+  <div class="sizeControl">
+
+    <button
+      class="arrowButton"
+      id="minusButton">
+      ◁
+    </button>
+
+    <div
+      class="sizeText"
+      id="sizeText">
+    </div>
+
+    <button
+      class="arrowButton"
+      id="plusButton">
+      ▷
+    </button>
+
+  </div>
+
+</div>
+
+<!-- Canvas -->
+<canvas id="canvas"></canvas>
+
+<script>
+
+// ==========================================
+// URL Parameter
+// ==========================================
+
+const params = new URLSearchParams(
+  window.location.search
+);
+
+// 初期値
+let s = Number(params.get("size")) || 10;
+
+// ==========================================
+// Size Display
+// ==========================================
+
+const sizeText =
+  document.getElementById("sizeText");
+
+function updateSizeText() {
+
+  sizeText.innerHTML =
+    `${s} px`;
+}
+
+updateSizeText();
+
+// ==========================================
+// Size Buttons
+// ==========================================
+
+document
+  .getElementById("minusButton")
+  .addEventListener("click", () => {
+
+    s--;
+
+    if (s < 1) {
+      s = 1;
+    }
+
+    updateSizeText();
+});
+
+document
+  .getElementById("plusButton")
+  .addEventListener("click", () => {
+
+    s++;
+
+    if (s > 100) {
+      s = 100;
+    }
+
+    updateSizeText();
+});
+
+// ==========================================
+// Canvas
+// ==========================================
+
+const canvas =
+  document.getElementById("canvas");
+
+const ctx =
+  canvas.getContext("2d");
+
+// ==========================================
+// Retina
+// ==========================================
+
+const dpr =
+  window.devicePixelRatio || 1;
+
+// ==========================================
+// Resize
+// ==========================================
+
+function resizeCanvas() {
+
+  const cssWidth =
+    window.innerWidth;
+
+  const cssHeight =
+    window.innerHeight;
+
+  canvas.width =
+    Math.round(cssWidth * dpr);
+
+  canvas.height =
+    Math.round(cssHeight * dpr);
+
+  canvas.style.width =
+    cssWidth + "px";
+
+  canvas.style.height =
+    cssHeight + "px";
+}
+
+resizeCanvas();
+
+window.addEventListener(
+  "resize",
+  resizeCanvas
+);
+
+// ==========================================
+// Fullscreen
+// ==========================================
+
+async function enterFullscreen() {
+
+  const elem =
+    document.documentElement;
+
+  if (elem.requestFullscreen) {
+
+    await elem.requestFullscreen();
+  }
+
+  window.scrollTo(0, 1);
+}
+
+// ==========================================
+// Timing
+// ==========================================
+
+const SHOW_DURATION = 4000;
+
+const HIDE_DURATION = 1000;
+
+const START_DELAY = 1000;
+
+// ==========================================
+// State
+// ==========================================
+
+let state = "wait";
+
+let stateStartTime =
+  performance.now();
+
+let direction = 0;
+
+// ==========================================
+// Clear
+// ==========================================
+
+function clearScreen() {
+
+  ctx.fillStyle = "white";
+
+  ctx.fillRect(
+    0,
+    0,
+    canvas.width,
+    canvas.height
+  );
+}
+
+// ==========================================
+// Draw Stimulus
+// ==========================================
+
+function drawStimulus() {
+
+  clearScreen();
+
+  // サイズ依存パラメータ
+  const whiteDiameter = 3 * s;
+
+  const blackDiameter = 5 * s;
+
+  const offset = 3 * s;
+
+  // 中心
+  const cx =
+    Math.floor(canvas.width / 2);
+
+  const cy =
+    Math.floor(canvas.height / 2);
+
+  // ======================================
+  // Black Ring
+  // ======================================
+
+  ctx.beginPath();
+
+  ctx.arc(
+    cx,
+    cy,
+    blackDiameter / 2,
+    0,
+    Math.PI * 2
+  );
+
+  ctx.fillStyle = "black";
+
+  ctx.fill();
+
+  // ======================================
+  // White Inner
+  // ======================================
+
+  ctx.beginPath();
+
+  ctx.arc(
+    cx,
+    cy,
+    whiteDiameter / 2,
+    0,
+    Math.PI * 2
+  );
+
+  ctx.fillStyle = "white";
+
+  ctx.fill();
+
+  // ======================================
+  // Gap Rectangle
+  // ======================================
+
+  let rectCenterX = cx;
+
+  let rectCenterY = cy;
+
+  let rectWidth = 4 * s;
+
+  let rectHeight = s;
+
+  // Right
+  if (direction === 0) {
+
+    rectCenterX += offset;
+  }
+
+  // Left
+  if (direction === 1) {
+
+    rectCenterX -= offset;
+  }
+
+  // Up
+  if (direction === 2) {
+
+    rectCenterY -= offset;
+
+    rectWidth = s;
+
+    rectHeight = 4 * s;
+  }
+
+  // Down
+  if (direction === 3) {
+
+    rectCenterY += offset;
+
+    rectWidth = s;
+
+    rectHeight = 4 * s;
+  }
+
+  ctx.fillStyle = "white";
+
+  ctx.fillRect(
+    Math.round(
+      rectCenterX - rectWidth / 2
+    ),
+    Math.round(
+      rectCenterY - rectHeight / 2
+    ),
+    Math.round(rectWidth),
+    Math.round(rectHeight)
+  );
+}
+
+// ==========================================
+// Main Loop
+// ==========================================
+
+function loop(now) {
+
+  const elapsed =
+    now - stateStartTime;
+
+  // Delay
+  if (state === "delay") {
+
+    clearScreen();
+
+    if (elapsed >= START_DELAY) {
+
+      direction =
+        Math.floor(
+          Math.random() * 4
+        );
+
+      state = "show";
+
+      stateStartTime = now;
+    }
+  }
+
+  // Show
+  else if (state === "show") {
+
+    drawStimulus();
+
+    if (elapsed >= SHOW_DURATION) {
+
+      state = "hide";
+
+      stateStartTime = now;
+    }
+  }
+
+  // Hide
+  else if (state === "hide") {
+
+    clearScreen();
+
+    if (elapsed >= HIDE_DURATION) {
+
+      direction =
+        Math.floor(
+          Math.random() * 4
+        );
+
+      state = "show";
+
+      stateStartTime = now;
+    }
+  }
+
+  requestAnimationFrame(loop);
+}
+
+requestAnimationFrame(loop);
+
+// ==========================================
+// START
+// ==========================================
+
+document
+  .getElementById("startButton")
+  .addEventListener(
+    "click",
+    async () => {
+
+      // START画面消す
+      document
+        .getElementById(
+          "startScreen"
+        )
+        .style.display = "none";
+
+      // fullscreen
+      await enterFullscreen();
+
+      // Ready
+      showReadyMessage();
+});
+
+// ==========================================
+// Ready Message
+// ==========================================
+
+function showReadyMessage() {
+
+  const readyDiv =
+    document.createElement("div");
+
+  readyDiv.id = "readyScreen";
+
+  readyDiv.className = "center";
+
+  readyDiv.innerHTML = `
+    <div style="
+      font-size: 32px;
+      font-family: sans-serif;
+      color: black;
+    ">
+      Tap To Begin
+    </div>
+  `;
+
+  document.body.appendChild(
+    readyDiv
+  );
+
+  // 次の1回タップで開始
+  document.addEventListener(
+    "click",
+    startExperimentOnce,
+    { once: true }
+  );
+}
+
+// ==========================================
+// Start Experiment
+// ==========================================
+
+function startExperimentOnce() {
+
+  const ready =
+    document.getElementById(
+      "readyScreen"
+    );
+
+  if (ready) {
+    ready.remove();
+  }
+
+  state = "delay";
+
+  stateStartTime =
+    performance.now();
+}
+
+// ==========================================
+// Prevent Gesture
+// ==========================================
+
+document.addEventListener(
+  "gesturestart",
+  e => e.preventDefault()
+);
+
+document.addEventListener(
+  "gesturechange",
+  e => e.preventDefault()
+);
+
+document.addEventListener(
+  "gestureend",
+  e => e.preventDefault()
+);
+
+</script>
+
+</body>
+</html>
